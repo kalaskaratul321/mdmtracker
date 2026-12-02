@@ -9,11 +9,6 @@ build/
 .vite/
 *.tsbuildinfo
 
-# PocketBase runtime data (database, uploads, generated types)
-apps/pocketbase/pb_data/
-apps/pocketbase/pocketbase
-apps/pocketbase/pocketbase.exe
-
 # Environment / secrets
 .env
 .env.*
