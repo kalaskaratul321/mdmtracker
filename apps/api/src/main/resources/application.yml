@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: mdm-api
+  datasource:
+    url: ${MDM_DB_URL:jdbc:postgresql://localhost:5432/mdm}
+    username: ${MDM_DB_USER:mdm}
+    password: ${MDM_DB_PASSWORD:mdm}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # OIDC issuer (Keycloak realm or customer IdP). The API validates signature, expiry and issuer.
+          issuer-uri: ${MDM_OIDC_ISSUER_URI:http://localhost:8081/realms/mdm}
+          audiences: ${MDM_OIDC_AUDIENCE:mdm-api}
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  default-produces-media-type: application/json
+
+mdm:
+  cors:
+    allowed-origins: ${MDM_CORS_ORIGINS:http://localhost:3000}
+  bootstrap:
+    tenant-name: ${MDM_BOOTSTRAP_TENANT:}
+    owner-email: ${MDM_BOOTSTRAP_OWNER_EMAIL:}
+    owner-name: ${MDM_BOOTSTRAP_OWNER_NAME:}
+  commands:
+    require-independent-approver: ${MDM_REQUIRE_INDEPENDENT_APPROVER:false}
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"

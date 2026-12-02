@@ -27,3 +27,6 @@ apps/pocketbase/pocketbase.exe
 Thumbs.db
 .idea/
 .vscode/
+
+# Java / Maven
+apps/api/target/
