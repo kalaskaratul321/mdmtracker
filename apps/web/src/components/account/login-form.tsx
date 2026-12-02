@@ -1,0 +1,11 @@
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router';
+import { LockKeyhole, ArrowRight, Shield } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { useFormSubmission } from '@/hooks/use-form-submission';
+import { pocketbaseClient } from '@/lib/pocketbase-client';
+export function LoginForm(){
+ const auth=useAuth();const navigate=useNavigate();const [reset,setReset]=useState(false);
+ const form=useFormSubmission({resetOnSuccess:false,submit:async values=>{if(reset){await pocketbaseClient.collection('users').requestPasswordReset(String(values.email));}else{await auth.login(String(values.email),String(values.password));navigate('/');}}});
+ return <main className="page-content account-page"><span className="eyebrow">YOUR SECURE WORKSPACE</span><h1>{reset?'Reset password':'Welcome back'}<span className="red-period">.</span></h1><p>{reset?'We’ll send password reset instructions if your account exists.':'Sign in to your organization’s management console.'}</p><div className="login-panel"><LockKeyhole size={26}/><form onSubmit={form.onSubmit}><input {...form.honeypotProps}/><label>Work email<input name="email" type="email" required placeholder="admin@mdmtracker.net" autoComplete="email"/></label>{!reset&&<label>Password<input name="password" type="password" required minLength={8} autoComplete="current-password" placeholder="Enter your password"/></label>}<button className="primary-button" disabled={form.isSubmitting}>{form.isSubmitting?'Please wait…':reset?'Send reset link':'Sign in'}<ArrowRight size={17}/></button>{form.isError&&<p className="error-message">{reset?'Unable to send the link. Try again.':'Sign-in failed. Check your email and password, or try again later.'}</p>}{form.isSuccess&&reset&&<p className="info-message">If this email has an account, a reset link has been sent.</p>}</form><button className="text-link" onClick={()=>{setReset(!reset);form.reset();}}>{reset?'Back to sign in':'Forgot password?'}</button></div><div className="account-note"><Shield size={20}/><p>Access is by administrator invitation. Accounts are assigned to one organization with a named role. <Link to="/">Explore the read-only demo</Link></p></div></main>;
+}

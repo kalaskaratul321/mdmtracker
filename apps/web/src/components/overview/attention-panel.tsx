@@ -1,0 +1,7 @@
+import { Link } from 'react-router';
+import { ArrowUpRight, AlertTriangle, ArrowRight, Shield } from 'lucide-react';
+import type { Device } from '@/data/demo-data';
+export function AttentionPanel({devices}:{devices:Device[]}) {
+ const issues=devices.filter(d=>['Non-compliant','Offline','Unknown'].includes(d.status));
+ return <section className="attention-panel"><div className="section-heading"><div><span className="eyebrow">02 / ACTION REQUIRED</span><h2>Needs your attention</h2></div><span className="small-count">{issues.length}</span></div><div className="attention-items">{issues.slice(0,3).map(d=><Link to={`/devices?q=${d.name}`} className="attention-item" key={d.id}><span className="issue-icon"><AlertTriangle size={17}/></span><div><strong>{d.status==='Non-compliant'?'Security baseline not met':d.status==='Offline'?'Device has stopped checking in':'Compliance status unknown'}</strong><p>{d.name} <span>·</span> {d.model}</p><span className="issue-label">{d.status==='Non-compliant'?'REVIEW FINDING':'REVIEW DEVICE'}</span></div><ArrowUpRight size={15}/></Link>)}{!issues.length&&<div className="empty-state">No active findings in your workspace.</div>}</div><div className="safety-note"><Shield size={18}/><p><strong>Safety comes first.</strong> Remote actions are capability-checked and require approval where applicable.</p></div><Link className="text-link" to="/compliance">View all findings <ArrowRight size={15}/></Link></section>;
+}

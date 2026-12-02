@@ -1,0 +1,28 @@
+import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { LayoutDashboard, Smartphone, ScanLine, ShieldCheck, Activity, AppWindow, Terminal, Users, FileBarChart, Settings, ArrowUpRight, ChevronDown, Bell, Menu, Search, X, Shield, LogOut } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
+import { useDisclosure } from '@/hooks/use-disclosure';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+const links = [{to:'/',label:'Overview',icon:LayoutDashboard},{to:'/devices',label:'Devices',icon:Smartphone},{to:'/enrollment',label:'Enrollment',icon:ScanLine},{to:'/policies',label:'Policies',icon:ShieldCheck},{to:'/compliance',label:'Compliance',icon:Activity},{to:'/applications',label:'Applications',icon:AppWindow},{to:'/commands',label:'Commands',icon:Terminal},{to:'/users',label:'Users & groups',icon:Users},{to:'/reports',label:'Reports & audit',icon:FileBarChart}];
+export function SiteShell() {
+ const {pathname}=useLocation();const auth=useAuth();const menu=useDisclosure({lockScroll:true});const notices=useDisclosure();const tenant=useDisclosure();const navigate=useNavigate();
+ const current=[...links,{to:'/settings',label:'Settings'}].find(x=>x.to===pathname)?.label || 'Workspace';
+ return <div className="app-frame">
+  <aside className={`sidebar ${menu.isOpen?'mobile-open':''}`} {...menu.panelProps}>
+   <Link to="/" className="brand"><span className="brand-mark"><Shield size={23} strokeWidth={1.8}/></span><span>mdm<span className="brand-dot">.</span><small>ENTERPRISE CONSOLE</small></span></Link>
+   <button className="tenant-switch" onClick={tenant.open}><span className="tenant-avatar">E</span><span><strong>{auth.isAuthed?'Your workspace':'Enterprise workspace'}</strong><small>{auth.isAuthed?'Private management console':'Demo environment'}</small></span><ChevronDown size={15}/></button>
+   <span className="nav-label">MANAGEMENT</span>
+   <nav aria-label="Main navigation">{links.map(({to,label,icon:Icon})=><NavLink key={to} to={to} end={to==='/'} onClick={menu.close} className={({isActive})=>`nav-item ${isActive?'active':''}`}><Icon size={18} strokeWidth={1.65}/>{label}{to==='/devices'&&!auth.isAuthed&&<span className="nav-count">24</span>}</NavLink>)}</nav>
+   <span className="nav-label workspace-label">WORKSPACE</span>
+   <NavLink to="/settings" onClick={menu.close} className={({isActive})=>`nav-item ${isActive?'active':''}`}><Settings size={18} strokeWidth={1.65}/>Settings</NavLink>
+   <div className="sidebar-bottom"><div className="release-note"><span className="eyebrow">ANDROID-FIRST</span><strong>Built for a secure fleet.</strong><p>MVP 1.0 · Enterprise MDM</p><Link to="/enrollment">Set up enrollment <ArrowUpRight size={14}/></Link></div>
+   <div className="profile"><span className="avatar">{auth.isAuthed?String(auth.user?.name||auth.user?.email||'A').slice(0,2).toUpperCase():'IT'}</span><span><strong>{auth.isAuthed?auth.user?.name||'Administrator':'IT workspace'}</strong><small>{auth.isAuthed?auth.user?.role||'Member':'Read-only demo'}</small></span>{auth.isAuthed?<button aria-label="Sign out" onClick={auth.logout}><LogOut size={16}/></button>:<Link to="/login" aria-label="Sign in"><ArrowUpRight size={17}/></Link>}</div></div>
+  </aside>
+  {menu.isOpen&&<button className="menu-backdrop" aria-label="Close menu" onClick={menu.close}/>}
+  <div className="main-frame"><header className="topbar"><div className="breadcrumb"><button className="mobile-toggle" {...menu.triggerProps} aria-label="Toggle navigation">{menu.isOpen?<X size={20}/>:<Menu size={20}/>}</button><span>Workspace</span><span className="slash">/</span><strong>{current}</strong></div><div className="topbar-actions"><form onSubmit={e=>{e.preventDefault();const q=new FormData(e.currentTarget).get('q');navigate(`/devices?q=${encodeURIComponent(String(q||''))}`);}} className="global-search"><Search size={15}/><input name="q" aria-label="Search devices" placeholder="Search devices…"/></form><span className="environment"><i/> {auth.isAuthed?'Private workspace':'Demo workspace'}</span><button className="notification-button" aria-label="View notifications" onClick={notices.open}><Bell size={19}/><span/></button><Link className="top-avatar" to="/login" aria-label="Account">{auth.isAuthed?'AD':'IT'}</Link></div></header>
+  <Outlet/>
+  <footer className="app-footer"><span>Enterprise MDM <span>© 2026</span></span><span>Android Enterprise · MVP 1.0</span></footer></div>
+  <Dialog open={notices.isOpen} onOpenChange={open=>open?notices.open():notices.close()}><DialogContent className="mdm-dialog"><DialogTitle>Workspace notifications</DialogTitle><DialogDescription>Readiness items from your workspace.</DialogDescription><div className="notice-row"><Shield size={20}/><div><strong>Android integration is not configured</strong><p>AMAPI eligibility and enterprise binding must be confirmed before device operations.</p><Link to="/settings" onClick={notices.close}>View integrations →</Link></div></div></DialogContent></Dialog>
+  <Dialog open={tenant.isOpen} onOpenChange={open=>open?tenant.open():tenant.close()}><DialogContent className="mdm-dialog"><DialogTitle>Enterprise workspace</DialogTitle><DialogDescription>{auth.isAuthed?'Your data is scoped to the tenant assigned to your account.':'Explore a read-only sample fleet. Sign in to work with your private organization.'}</DialogDescription><p>Tenant membership is assigned by an administrator and cannot be changed from the browser.</p><Link to="/login" className="primary-button" onClick={tenant.close}>Go to account <ArrowUpRight size={16}/></Link></DialogContent></Dialog>
+ </div>;
+}

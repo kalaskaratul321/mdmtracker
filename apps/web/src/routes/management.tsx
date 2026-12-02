@@ -1,0 +1,16 @@
+import type { Route } from './+types/management';
+import { seo } from '@/lib/seo';
+import { demoDevices } from '@/data/demo-data';
+import { EnrollmentPanel } from '@/components/enrollment/enrollment-panel';
+import { PolicyCatalogue } from '@/components/policies/policy-catalogue';
+import { FindingsPanel } from '@/components/compliance/findings-panel';
+import { CommandPanel } from '@/components/commands/command-panel';
+import { ApplicationPanel } from '@/components/applications/application-panel';
+import { AuditPanel } from '@/components/reports/audit-panel';
+import { UsersPanel } from '@/components/users/users-panel';
+import { SettingsPanel } from '@/components/settings/settings-panel';
+import { useAuth } from '@/hooks/use-auth';
+const modules:Record<string,{title:string;eyebrow:string;description:string}>={enrollment:{title:'Device enrollment',eyebrow:'ANDROID-FIRST ONBOARDING',description:'Choose a management mode. Protect work data from the start.'},policies:{title:'Policy management',eyebrow:'SECURITY BY DESIGN',description:'Define your baseline. Govern every version.'},compliance:{title:'Fleet compliance',eyebrow:'SECURITY POSTURE',description:'Understand the evidence behind every device status.'},commands:{title:'Remote commands',eyebrow:'CONTROL WITH CONFIDENCE',description:'Permissioned actions. Explicit outcomes. No guesswork.'},applications:{title:'Managed applications',eyebrow:'WORK APPS / WORK DATA',description:'A platform-aware catalogue for the managed workspace.'},reports:{title:'Reports & audit',eyebrow:'VISIBILITY / ACCOUNTABILITY',description:'Turn fleet operations into evidence you can review.'},users:{title:'Users & groups',eyebrow:'IDENTITY & ACCESS',description:'The right access, for the right people.'},settings:{title:'Workspace settings',eyebrow:'TENANT & INTEGRATIONS',description:'Your organization, provider connections and security baseline.'}};
+export function loader({params}:Route.LoaderArgs){const key=params.module||'';if(!modules[key])throw new Response('Page not found',{status:404});return {key,info:modules[key],sample:demoDevices()};}
+export function meta({matches,location,loaderData}:Route.MetaArgs){return seo({matches,location},{title:`${loaderData?.info.title||'Management'} | Enterprise MDM`,description:loaderData?.info.description||'Enterprise mobile device management workspace.',image:'https://images.hostinger.com/0de73875-0622-42fd-b6f5-f44d0ee4b935/e561da30-102b-47d0-93fc-4f2ee15bcd21.png'});}
+export default function Management({loaderData}:Route.ComponentProps){const {key,info,sample}=loaderData;const auth=useAuth();return <main className="page-content"><div className="page-heading"><div><span className="eyebrow">{info.eyebrow}{!auth.isLoading&&!auth.isAuthed&&['policies','compliance','commands','applications','reports'].includes(key)&&<span className="demo-badge">DEMO DATA</span>}</span><h1>{info.title}<span className="red-period">.</span></h1><p>{info.description}</p></div></div>{key==='enrollment'&&<EnrollmentPanel/>}{key==='policies'&&<PolicyCatalogue/>}{key==='compliance'&&<FindingsPanel sample={sample}/>} {key==='commands'&&<CommandPanel/>}{key==='applications'&&<ApplicationPanel/>}{key==='reports'&&<AuditPanel/>}{key==='users'&&<UsersPanel/>}{key==='settings'&&<SettingsPanel/>}</main>;}
