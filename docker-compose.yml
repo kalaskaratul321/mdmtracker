@@ -1,0 +1,42 @@
+# Local development stack: PostgreSQL, Keycloak (OIDC) and the Spring Boot API.
+# The React console runs with `npm run dev --prefix apps/web` against http://localhost:8080.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mdm
+      POSTGRES_USER: mdm
+      POSTGRES_PASSWORD: mdm
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mdm"]
+      interval: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm", "--http-port=8081"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ["8081:8081"]
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+
+  api:
+    build: ./apps/api
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_started }
+    environment:
+      MDM_DB_URL: jdbc:postgresql://postgres:5432/mdm
+      MDM_OIDC_ISSUER_URI: http://localhost:8081/realms/mdm
+      MDM_CORS_ORIGINS: http://localhost:3000
+      MDM_BOOTSTRAP_TENANT: Demo organization
+      MDM_BOOTSTRAP_OWNER_EMAIL: owner@example.com
+      MDM_BOOTSTRAP_OWNER_NAME: Demo Owner
+    # The issuer must match the browser-visible URL, so the API reaches Keycloak through the host.
+    network_mode: host
+
+volumes:
+  pgdata:
