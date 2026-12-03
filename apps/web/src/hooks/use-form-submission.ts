@@ -11,8 +11,9 @@ type FieldErrors = Record<string, string>;
 
 type FormSubmissionOptions = {
 	/**
-	 * Where the values go. Throw to report failure: a PocketBase validation error
-	 * fills `fieldErrors` per field, anything else sets `isError` alone.
+	 * Where the values go. Throw to report failure: an API validation error
+	 * (`ApiRequestError` with `fieldErrors`) fills `fieldErrors` per field,
+	 * anything else sets `isError` alone.
 	 */
 	submit: (values: FormValues, formData: FormData) => Promise<unknown>;
 	/** Clear the inputs after a successful send. */
@@ -33,17 +34,16 @@ const toValues = (formData: FormData): FormValues => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-/** PocketBase answers a failed create with `response.data[field].message`. */
+/** The API's error envelope carries `fieldErrors: { field: message }` on a 400. */
 const fieldErrorsFrom = (error: unknown): FieldErrors => {
-	const data = isRecord(error) && isRecord(error.response) ? error.response.data : null;
+	const data = isRecord(error) ? error.fieldErrors : null;
 
 	if (!isRecord(data)) {
 		return {};
 	}
 
 	return Object.fromEntries(Object.entries(data)
-		.filter((entry): entry is [string, { message: string }] => isRecord(entry[1]) && typeof entry[1].message === 'string')
-		.map(([field, detail]) => [field, detail.message]));
+		.filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 };
 
 /** 0 when the request never reached a server (offline, blocked). */
@@ -62,8 +62,7 @@ const HONEYPOT_STYLE = {
  * RSVP. It owns sending, status and errors; the site owns every field, label,
  * message and the layout.
  *
- *   // the public write-only collection the pocketbase skill describes
- *   const form = useFormSubmission({ submit: (_values, data) => pb.collection('enquiries').create(data) });
+ *   const form = useFormSubmission({ submit: values => unwrap(api.POST('/api/v1/devices', { body: toDevice(values) })) });
  *
  *   <form onSubmit={form.onSubmit}>
  *     <input {...form.honeypotProps} />

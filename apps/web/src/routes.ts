@@ -4,6 +4,7 @@ export default [
 	index('routes/home.tsx'),
     route('devices', 'routes/devices.tsx'),
     route('login', 'routes/login.tsx'),
+    route('auth/callback', 'routes/auth.callback.tsx'),
     route(':module', 'routes/management.tsx'),
 	route('sitemap.xml', 'routes/sitemap.xml.ts'),
 	route('robots.txt', 'routes/robots.txt.ts'),

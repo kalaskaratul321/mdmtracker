@@ -12,9 +12,9 @@ import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@
 // console: BYOD offboarding defaults to work-profile retire, and corporate
 // wipe is a future high-risk action that requires the provider integration.
 const ACTIONS = [
-	{ value: 'Lock', risk: 'high' as const, note: 'Lock the device screen and require the work-profile password.' },
-	{ value: 'Reboot', risk: 'low' as const, note: 'Restart the device. Queued for dispatch when a provider is connected.' },
-	{ value: 'Retire work profile', risk: 'high' as const, note: 'Remove the managed work profile. BYOD offboarding default; personal data is excluded.' },
+	{ value: 'Lock' as const, risk: 'high' as const, note: 'Lock the device screen and require the work-profile password.' },
+	{ value: 'Reboot' as const, risk: 'low' as const, note: 'Restart the device. Queued for dispatch when a provider is connected.' },
+	{ value: 'Retire work profile' as const, risk: 'high' as const, note: 'Remove the managed work profile. BYOD offboarding default; personal data is excluded.' },
 ];
 
 export function CommandPanel() {
@@ -22,6 +22,8 @@ export function CommandPanel() {
 	const commands = ws.auth.isAuthed ? ws.commands.records : demoCommands;
 	const [selected, setSelected] = useState<Command | null>(null);
 	const editor = useDisclosure();
+	// One key per opened request form, so a retried submit is recorded once.
+	const [idempotencyKey, setIdempotencyKey] = useState('');
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState('');
 	const devices = ws.auth.isAuthed ? ws.devices.records : [];
@@ -31,14 +33,8 @@ export function CommandPanel() {
 			const device = devices.find((d) => d.id === values.device);
 			if (!device) throw new Error('Select a device');
 			const def = ACTIONS.find((a) => a.value === values.action) ?? ACTIONS[0];
-			const state = def.risk === 'high' ? 'Awaiting approval' : 'Queued';
-			await ws.commands.create({
-				tenant: ws.auth.user?.tenant,
-				action: def.value,
-				device_name: device.name,
-				reason: String(values.reason || ''),
-				state,
-			});
+			// The server decides the initial state: high-risk actions start as "Awaiting approval".
+			await ws.commands.request({ deviceId: device.id, action: def.value, reason: String(values.reason || '') }, idempotencyKey);
 			editor.close();
 			void ws.audit.reload();
 		},
@@ -48,7 +44,7 @@ export function CommandPanel() {
 		setBusy(c.id);
 		setError('');
 		try {
-			await ws.commands.update(c.id, { state: 'Queued' });
+			await ws.commands.approve(c.id);
 			void ws.audit.reload();
 		} catch {
 			setError('The command could not be approved. Check your permissions and try again.');
@@ -65,7 +61,7 @@ export function CommandPanel() {
 					<h2>Command history</h2>
 				</div>
 				{ws.canEdit ? (
-					<button className="primary-button" onClick={editor.open} disabled={!devices.length}>
+					<button className="primary-button" onClick={() => { setIdempotencyKey(crypto.randomUUID()); editor.open(); }} disabled={!devices.length}>
 						<Plus size={17} /> Request command
 					</button>
 				) : (
@@ -101,7 +97,7 @@ export function CommandPanel() {
 						{commands.map((c) => (
 							<TableRow key={c.id}>
 								<TableCell><strong>{c.action}</strong></TableCell>
-								<TableCell>{c.device_name}</TableCell>
+								<TableCell>{c.deviceName}</TableCell>
 								<TableCell>{c.reason}</TableCell>
 								<TableCell><span className={`status-badge ${c.state === 'Awaiting approval' ? 'danger' : ''}`}><i />{c.state}</span></TableCell>
 								<TableCell>
@@ -167,7 +163,7 @@ export function CommandPanel() {
 
 			<Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelected(null); }}>
 				<DialogContent className="mdm-dialog">
-					<DialogTitle>{selected?.action} · {selected?.device_name}</DialogTitle>
+					<DialogTitle>{selected?.action} · {selected?.deviceName}</DialogTitle>
 					<DialogDescription>Read-only {ws.auth.isAuthed ? 'command record' : 'sample command timeline'}</DialogDescription>
 					<p>{selected?.reason}</p>
 					<p className="status-badge">{selected?.state}</p>

@@ -16,5 +16,14 @@ declare module 'virtual:horizons-banner' {
 declare module 'virtual:horizons-runtime';
 declare module 'virtual:horizons-edit-mode';
 declare module 'virtual:horizons-iframe-route-restoration';
-declare module 'virtual:horizons-pocketbase-auth';
 declare module 'virtual:session-journal-client';
+
+interface ImportMetaEnv {
+	/** Spring Boot API origin, e.g. https://api.example.com (default http://localhost:8080). */
+	readonly VITE_API_BASE_URL?: string;
+	/** OIDC issuer, e.g. a Keycloak realm URL. */
+	readonly VITE_OIDC_AUTHORITY?: string;
+	/** Public OIDC client id registered for the console (authorization code + PKCE). */
+	readonly VITE_OIDC_CLIENT_ID?: string;
+	readonly VITE_OIDC_SCOPE?: string;
+}
